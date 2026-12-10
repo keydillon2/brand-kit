@@ -1,0 +1,90 @@
+{
+  "name": "brand-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn a brand PDF into a clean Markdown brand kit. Free Mac app.",
+  "author": "Dillon Key",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/keydillon2/brand-kit.git"
+  },
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts",
+    "postinstall": "node desktop/scripts/ensure-electron.cjs",
+    "desktop": "node desktop/scripts/ensure-electron.cjs && electron .",
+    "desktop:prepare": "npm run build && node desktop/scripts/prepare-next-standalone.cjs",
+    "desktop:dist": "npm run desktop:prepare && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --universal",
+    "desktop:dir": "npm run desktop:prepare && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "next": "16.5.0",
+    "pdf-parse": "^2.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "electron": "39.2.3",
+    "electron-builder": "26.0.12",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5"
+  },
+  "build": {
+    "appId": "com.dillonkey.brandkit",
+    "productName": "Brand Kit",
+    "copyright": "Copyright © Dillon Key",
+    "directories": {
+      "output": "desktop-dist",
+      "buildResources": "desktop/icons"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json",
+      "!desktop/scripts/**/*",
+      "!**/{.next,desktop-dist,desktop-pack,out,coverage,tests}/**",
+      "!**/.env*"
+    ],
+    "asar": true,
+    "afterPack": "desktop/scripts/after-pack.cjs",
+    "extraResources": [
+      {
+        "from": "desktop-pack/next",
+        "to": "next",
+        "filter": ["**/*"]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "desktop/icons/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["universal"]
+        }
+      ],
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "artifactName": "Brand-Kit-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "Brand Kit"
+    }
+  }
+}
