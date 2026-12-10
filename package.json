@@ -22,7 +22,7 @@
     "postinstall": "node desktop/scripts/ensure-electron.cjs",
     "desktop": "node desktop/scripts/ensure-electron.cjs && electron .",
     "desktop:prepare": "npm run build && node desktop/scripts/prepare-next-standalone.cjs",
-    "desktop:dist": "npm run desktop:prepare && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --universal",
+    "desktop:dist": "npm run desktop:prepare && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --arm64 --x64 && node desktop/scripts/name-dmgs.cjs",
     "desktop:dir": "npm run desktop:prepare && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir"
   },
   "dependencies": {
@@ -75,13 +75,13 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["universal"]
+          "arch": ["arm64", "x64"]
         }
       ],
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "identity": null,
-      "artifactName": "Brand-Kit-${version}-mac.${ext}"
+      "artifactName": "Brand-Kit-${version}-${arch}.${ext}"
     },
     "dmg": {
       "title": "Brand Kit"

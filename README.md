@@ -10,7 +10,10 @@ Get the latest Mac app here:
 
 https://github.com/keydillon2/brand-kit/releases/latest
 
-That page is empty until the first release is published. One download works on both Apple silicon and Intel Macs.
+That page is empty until the first release is published. There are two files. Open the Apple menu, choose About This Mac, and look at the chip:
+
+- If it says Apple M1, M2, M3, or M4, download the file with **apple-silicon** in the name.
+- If it says Intel, download the file with **intel** in the name.
 
 ## Install
 
@@ -52,7 +55,7 @@ npm run desktop
 
 `npm run dev` opens the same screen in a browser. For that, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. Do not commit that file. The downloadable app ignores it and uses the Keychain instead.
 
-On a Mac, `npm run desktop:dist` builds an unsigned `.dmg` in `desktop-dist/`.
+On a Mac, `npm run desktop:dist` builds two unsigned downloads in `desktop-dist/`: one for Apple silicon and one for Intel.
 
 To publish a download, merge to `main`, then push a version tag such as `v0.1.0`. GitHub Actions builds the Mac download and attaches it to the release. The tag should look like `v1.2.3`.
 

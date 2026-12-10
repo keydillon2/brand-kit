@@ -11,7 +11,7 @@ permissions:
 jobs:
   release:
     name: Publish unsigned Mac download
-    # Same runner as CI: Intel Macs are available, and the download is universal.
+    # Same runner as CI. It builds one download for Apple silicon and one for Intel.
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
           npm pkg set "version=$VERSION"
-      - name: Build universal dmg
+      - name: Build Mac downloads
         run: npm run desktop:dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -41,7 +41,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" desktop-dist/*.dmg \
             --title "Brand Kit ${GITHUB_REF_NAME#v}" \
             --notes "$(cat <<'EOF'
-          Download Brand-Kit for Mac (Apple silicon and Intel).
+          Two downloads: Brand-Kit-apple-silicon if About This Mac says M1, M2, M3, or M4. Brand-Kit-intel if it says Intel.
 
           The app is not signed with Apple. The first time you open it, right-click Brand Kit, choose Open, then Open. Or go to System Settings → Privacy & Security → Open Anyway.
 

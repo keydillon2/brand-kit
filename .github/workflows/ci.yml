@@ -25,7 +25,7 @@ jobs:
   dmg:
     name: Build unsigned Mac download
     # macos-latest is Apple silicon, and those machines are often not assigned.
-    # An Intel runner still produces one universal download for both kinds of Mac.
+    # This Intel runner builds a separate download for each kind of Mac.
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -36,7 +36,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      - name: Build universal dmg
+      - name: Build Mac downloads
         run: npm run desktop:dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
