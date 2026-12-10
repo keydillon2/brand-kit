@@ -57,8 +57,8 @@ export function BrandKitApp() {
           <h1 className="brand-kit-brand">Brand Kit</h1>
           <p className="brand-kit-kicker">From a PDF to a Markdown kit</p>
           <p className="brand-kit-lede">
-            Drop in a brand PDF. Brand Kit reads it on your Mac, cleans the writing, and saves a
-            zip you can hand to a person or an AI agent.
+            Drop in a brand PDF. Brand Kit reads columns, tables, and picture pages, then
+            gives you one kit you can check before you save it.
           </p>
         </header>
 

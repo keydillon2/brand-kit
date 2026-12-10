@@ -51,10 +51,10 @@ export async function composeAgentKit<T extends BrandKitResult & { blocks?: Sour
     const completed = await completeInBatches(blocks, config)
     const title = documentTitle(kit)
     const sections = kit.sections.map((section) => {
-      if (section.id === 'document') {
+      if ((section.id as string) === 'document') {
         return { ...section, body: `${title}\n\n${renderThoughts(completed)}` }
       }
-      if (section.id === 'readme') {
+      if ((section.id as string) === 'readme') {
         return { ...section, body: agentReadme(title.replace(/^#\s+/, ''), kit.sourceName) }
       }
       return section
@@ -169,7 +169,7 @@ function renderThoughts(
 }
 
 function documentTitle(kit: BrandKitResult): string {
-  const document = kit.sections.find((section) => section.id === 'document')
+  const document = kit.sections.find((section) => (section.id as string) === 'document')
   const match = document?.body.match(/^# .+$/m)
   return match?.[0] ?? '# Brand'
 }

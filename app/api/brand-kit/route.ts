@@ -1,11 +1,4 @@
-import {
-  brandKitDownloadName,
-  extractPdfText,
-  friendlyFailure,
-  packageBrandKitZip,
-  structureBrandKit,
-} from '@/lib/brand-kit'
-import { composeAgentKit } from '@/lib/brand-kit/thoughts'
+import { brandKitDownloadName, buildBrandKit, friendlyFailure } from '@/lib/brand-kit'
 import { MAX_PDF_BYTES, MAX_PDF_LABEL } from '@/lib/brand-kit/limits'
 
 export const runtime = 'nodejs'
@@ -16,10 +9,7 @@ export async function POST(request: Request) {
   try {
     form = await request.formData()
   } catch {
-    return Response.json(
-      { error: 'Choose a PDF and try again.' },
-      { status: 400 },
-    )
+    return Response.json({ error: 'Choose a PDF and try again.' }, { status: 400 })
   }
 
   const file = form.get('file')
@@ -46,26 +36,17 @@ export async function POST(request: Request) {
 
   try {
     const buffer = new Uint8Array(await file.arrayBuffer())
-    const extracted = await extractPdfText(buffer)
-    const structured = structureBrandKit({
-      text: extracted.text,
-      sourceName: file.name || 'brand.pdf',
-      pageCount: extracted.pageCount,
-      documentTitle: extracted.title,
-    })
-    const { kit, mode } = await composeAgentKit(structured)
-    const zipBytes = await packageBrandKitZip(kit)
-    const filename = brandKitDownloadName(kit.sourceName)
-
-    return new Response(Buffer.from(zipBytes), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/zip',
-        'Content-Disposition': `attachment; filename="${filename}"`,
-        'X-Brand-Kit-Pages': String(kit.pageCount),
-        'X-Brand-Kit-Files': String(kit.sections.length),
-        'X-Brand-Kit-Cleanup': mode,
-      },
+    const sourceName = file.name || 'brand.pdf'
+    const built = await buildBrandKit({ data: buffer, sourceName })
+    return Response.json({
+      sourceName,
+      downloadName: brandKitDownloadName(sourceName),
+      markdown: built.markdown,
+      sourceExtract: built.sourceExtract,
+      pageCount: built.kit.pageCount,
+      unreadPages: built.unreadPages,
+      warnings: built.warnings,
+      mode: built.mode,
     })
   } catch (error) {
     const { message, status } = friendlyFailure(error)

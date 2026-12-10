@@ -38,7 +38,7 @@ function resolvePdfWorkerPath(): string {
   }
 }
 
-function ensurePdfWorker() {
+export function ensurePdfWorker() {
   if (workerReady) return
   const workerPath = resolvePdfWorkerPath()
   PDFParse.setWorker(pathToFileURL(workerPath).href)

@@ -60,7 +60,7 @@ body {
   margin: 0 auto;
   display: flex;
   width: 100%;
-  max-width: 42rem;
+  max-width: 48rem;
   flex-direction: column;
   gap: 2.5rem;
   padding: 1.5rem 1.5rem 4rem;
@@ -371,6 +371,25 @@ body {
 .brand-kit-advanced summary {
   cursor: pointer;
   margin-bottom: 0.6rem;
+}
+
+.brand-kit-editor {
+  width: 100%;
+  min-height: 24rem;
+  border: 1px solid var(--bk-line);
+  background: #fff;
+  color: var(--bk-ink);
+  font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0.85rem 0.9rem;
+  resize: vertical;
+}
+
+.brand-kit-warnings {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #8a2f2f;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .brand-kit-version {

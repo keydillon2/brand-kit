@@ -2,7 +2,7 @@
 
 Brand Kit turns a brand PDF into a clean Markdown kit you can hand to a person or an AI agent.
 
-You pick the PDF. Brand Kit reads it on your Mac, cleans up the writing, and saves a zip. The zip holds a short readme, the cleaned document, and the original wording so you can check it.
+You pick the PDF. Brand Kit reads it on your Mac, including columns, tables, and picture pages, and builds the same kind of kit every time. You can read and fix the writing before you save it.
 
 ## Download
 
@@ -37,7 +37,17 @@ If the key is missing or the provider rejects it, Brand Kit says so and does not
 
 ## What you get
 
-Generate a kit and choose where to save the zip. The save window opens in **Downloads**, or in the last folder you used.
+After Brand Kit reads the PDF, you see the kit and can change a line. Then you save a zip. The save window opens in **Downloads**, or in the last folder you used.
+
+The zip always has:
+
+- **brand-kit.md**, with the same sections every time: overview, positioning, audience, voice and tone, messaging, do's and don'ts, and visual identity (colors, type, and logo).
+- **summary.md**, a shorter copy meant to paste into an AI tool.
+- **project-instructions.md**, ready to paste into a Claude or ChatGPT project.
+- **AGENTS.md**, a short rules file for Cursor and similar tools.
+- The original wording, so you can check the kit.
+
+If a section was not in the PDF, it says so. If a page is only a picture, Brand Kit uses your AI key to read it. If a page still cannot be read, the kit names that page instead of skipping it.
 
 ## Privacy
 

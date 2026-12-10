@@ -52,18 +52,26 @@ test('structure keeps deck order, sentences, and drops page chrome', () => {
   })
 
   const names = kit.sections.map((section) => section.filename)
-  assert.deepEqual(names, ['README.md', 'document.md', '99-source-extract.md'])
+  assert.deepEqual(names, [
+    'README.md',
+    'brand-kit.md',
+    'summary.md',
+    'project-instructions.md',
+    'AGENTS.md',
+    '99-source-extract.md',
+  ])
 
-  const document = kit.sections.find((section) => section.id === 'document')?.body || ''
+  const document = kit.sections.find((section) => section.id === 'brand-kit')?.body || ''
   const source = kit.sections.find((section) => section.id === 'source')?.body || ''
   const sentence = 'We speak plainly and we do not dress it up with extra claims or slogans.'
 
   assert.match(document, /# Acme/)
+  assert.match(document, /## Voice and tone/)
   assert.match(document, new RegExp(sentence.replace(/[.]/g, '\\.')))
   assert.match(document, /What we heard/)
+  assert.match(document, /## Pages we could not read/)
   assert.match(source, new RegExp(sentence.replace(/[.]/g, '\\.')))
   assert.doesNotMatch(source, /-- 2 of 4 --/)
-  assert.equal(kit.blocks.length > 0, true)
 })
 
 test('zip contains the cleaned markdown files', async () => {
@@ -75,12 +83,15 @@ test('zip contains the cleaned markdown files', async () => {
   const bytes = await packageBrandKitZip(kit)
   const zip = await JSZip.loadAsync(bytes)
   const paths = Object.keys(zip.files).filter((name) => !name.endsWith('/'))
-  assert.ok(paths.some((name) => name.endsWith('document.md')))
+  assert.ok(paths.some((name) => name.endsWith('brand-kit.md')))
+  assert.ok(paths.some((name) => name.endsWith('summary.md')))
+  assert.ok(paths.some((name) => name.endsWith('project-instructions.md')))
+  assert.ok(paths.some((name) => name.endsWith('AGENTS.md')))
   assert.ok(paths.some((name) => name.endsWith('README.md')))
   assert.ok(paths.some((name) => name.endsWith('99-source-extract.md')))
   assert.equal(brandKitDownloadName('Acme Strategy.pdf'), 'acme-strategy-brand-kit.zip')
 
-  const documentPath = paths.find((name) => name.endsWith('document.md'))
+  const documentPath = paths.find((name) => name.endsWith('brand-kit.md'))
   assert.ok(documentPath)
   const document = await zip.file(documentPath)?.async('string')
   assert.match(document || '', /We speak plainly/)

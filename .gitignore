@@ -32,3 +32,6 @@ next-env.d.ts
 
 /brand-kits/**
 !/brand-kits/.gitkeep
+
+# Written by `next dev` for the coding agent. Not part of the app.
+/AGENTS.md

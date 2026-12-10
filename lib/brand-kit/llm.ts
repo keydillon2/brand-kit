@@ -45,6 +45,13 @@ export function resolveLlmConfig(
   return null
 }
 
+export async function llmLook(config: LlmConfig, prompt: string, pngBase64: string): Promise<string> {
+  if (config.provider === 'anthropic') {
+    return anthropicLook(config.apiKey, config.model, prompt, pngBase64)
+  }
+  return openaiLook(config.baseUrl, config.apiKey, config.model, prompt, pngBase64)
+}
+
 export async function llmComplete(
   config: LlmConfig,
   system: string,
@@ -157,6 +164,111 @@ async function openaiComplete(
     throw new BrandKitError('The AI provider sent back an empty response. Try again.', 502)
   }
   return content
+}
+
+async function openaiLook(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  prompt: string,
+  pngBase64: string,
+): Promise<string> {
+  let res: Response
+  try {
+    res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 2500,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              { type: 'image_url', image_url: { url: `data:image/png;base64,${pngBase64}` } },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(90_000),
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new BrandKitError('The AI provider took too long to read a picture page.', 504)
+    }
+    throw new BrandKitError(
+      'Brand Kit could not reach the AI provider to read a picture page.',
+      502,
+    )
+  }
+  if (!res.ok) {
+    const detail = await readErrorDetail(res, apiKey)
+    console.warn(`[brand-kit] picture HTTP ${res.status}: ${detail}`)
+    throw friendlyHttpError(res.status, detail)
+  }
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+  }
+  return data.choices?.[0]?.message?.content?.trim() || ''
+}
+
+async function anthropicLook(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  pngBase64: string,
+): Promise<string> {
+  let res: Response
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 2500,
+        temperature: 0,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/png', data: pngBase64 },
+              },
+              { type: 'text', text: prompt },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(90_000),
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new BrandKitError('The AI provider took too long to read a picture page.', 504)
+    }
+    throw new BrandKitError(
+      'Brand Kit could not reach the AI provider to read a picture page.',
+      502,
+    )
+  }
+  if (!res.ok) {
+    const detail = await readErrorDetail(res, apiKey)
+    console.warn(`[brand-kit] picture HTTP ${res.status}: ${detail}`)
+    throw friendlyHttpError(res.status, detail)
+  }
+  const data = (await res.json()) as {
+    content?: Array<{ type?: string; text?: string }>
+  }
+  return data.content?.find((block) => block.type === 'text')?.text?.trim() || ''
 }
 
 async function anthropicComplete(

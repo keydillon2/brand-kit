@@ -9,7 +9,16 @@ function formatBytes(bytes: number) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-type Status = 'idle' | 'ready' | 'working' | 'done' | 'error'
+type Status = 'idle' | 'ready' | 'working' | 'preview' | 'done' | 'error'
+
+type Preview = {
+  markdown: string
+  sourceExtract: string
+  sourceName: string
+  downloadName: string
+  pageCount: number
+  warnings: string[]
+}
 
 export function BrandKitForm({
   hasKey,
@@ -24,6 +33,7 @@ export function BrandKitForm({
   const [message, setMessage] = useState<string | null>(null)
   const [savedPath, setSavedPath] = useState<string | null>(null)
   const [meta, setMeta] = useState<{ pages?: string; files?: string } | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [isPending, startTransition] = useTransition()
 
@@ -31,6 +41,7 @@ export function BrandKitForm({
     setMessage(null)
     setMeta(null)
     setSavedPath(null)
+    setPreview(null)
     if (!next) {
       setFile(null)
       setStatus('idle')
@@ -68,26 +79,77 @@ export function BrandKitForm({
         const body = new FormData()
         body.set('file', file)
         const res = await fetch('/api/brand-kit', { method: 'POST', body })
+        const data = (await res.json().catch(() => null)) as {
+          error?: string
+          markdown?: string
+          sourceExtract?: string
+          sourceName?: string
+          downloadName?: string
+          pageCount?: number
+          warnings?: string[]
+          unreadPages?: number[]
+        } | null
         if (!res.ok) {
-          const data = (await res.json().catch(() => null)) as { error?: string } | null
           throw new Error(data?.error || 'Brand Kit could not build a kit from that PDF.')
         }
+        if (!data?.markdown) {
+          throw new Error('Brand Kit did not return a kit to review.')
+        }
+        const warnings = [...(data.warnings ?? [])]
+        if (data.unreadPages?.length) {
+          warnings.unshift(
+            data.unreadPages.length === 1
+              ? `Page ${data.unreadPages[0]} could not be read. It is marked in the kit.`
+              : `Pages ${data.unreadPages.join(', ')} could not be read. They are marked in the kit.`,
+          )
+        }
+        setPreview({
+          markdown: data.markdown,
+          sourceExtract: data.sourceExtract || '',
+          sourceName: data.sourceName || file.name,
+          downloadName: data.downloadName || 'brand-kit.zip',
+          pageCount: data.pageCount || 0,
+          warnings,
+        })
+        setStatus('preview')
+        setMessage(null)
+      } catch (error) {
+        setStatus('error')
+        setMessage(error instanceof Error ? error.message : 'Something went wrong.')
+      }
+    })
+  }
 
+  function onSave() {
+    if (!preview) return
+    startTransition(async () => {
+      setStatus('working')
+      setMessage(null)
+      try {
+        const res = await fetch('/api/brand-kit/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sourceName: preview.sourceName,
+            markdown: preview.markdown,
+            sourceExtract: preview.sourceExtract,
+            pageCount: preview.pageCount,
+          }),
+        })
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null
+          throw new Error(data?.error || 'Brand Kit could not save the zip.')
+        }
         const blob = await res.blob()
-        const disposition = res.headers.get('Content-Disposition') || ''
-        const match = /filename="([^"]+)"/.exec(disposition)
-        const downloadName = match?.[1] || 'brand-kit.zip'
-        const pages = res.headers.get('X-Brand-Kit-Pages') || undefined
-        const files = res.headers.get('X-Brand-Kit-Files') || undefined
-        setMeta({ pages, files })
-
+        const downloadName = preview.downloadName
+        setMeta({ pages: String(preview.pageCount), files: '6' })
         const desktop = desktopApi()
         if (desktop) {
           const bytes = new Uint8Array(await blob.arrayBuffer())
           const saved = await desktop.saveZip({ filename: downloadName, bytes })
           if (saved.canceled || !saved.filePath) {
-            setStatus('done')
-            setMessage('Save canceled. Generate again when you want to keep the zip.')
+            setStatus('preview')
+            setMessage('Save canceled. Your edits are still here.')
             return
           }
           setSavedPath(saved.filePath)
@@ -95,7 +157,6 @@ export function BrandKitForm({
           setMessage(`Saved ${saved.filePath}`)
           return
         }
-
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
@@ -107,13 +168,81 @@ export function BrandKitForm({
         setStatus('done')
         setMessage(`Downloaded ${downloadName}. Your browser chooses the folder, usually Downloads.`)
       } catch (error) {
-        setStatus('error')
+        setStatus('preview')
         setMessage(error instanceof Error ? error.message : 'Something went wrong.')
       }
     })
   }
 
   const busy = status === 'working' || isPending
+
+  if (preview && (status === 'preview' || status === 'done' || status === 'working' || status === 'error')) {
+    return (
+      <div className="brand-kit-panel">
+        <p className="brand-kit-help">
+          Read the kit and change a line if you need to. Saving also adds a short summary, a file
+          you can paste into Claude or ChatGPT, and an AGENTS.md file for Cursor.
+        </p>
+        {preview.warnings.length ? (
+          <ul className="brand-kit-warnings">
+            {preview.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        ) : null}
+        <label className="brand-kit-field">
+          Brand kit
+          <textarea
+            className="brand-kit-editor"
+            value={preview.markdown}
+            spellCheck
+            onChange={(event) =>
+              setPreview({ ...preview, markdown: event.target.value })
+            }
+          />
+        </label>
+        <div className="brand-kit-actions">
+          <button type="button" className="brand-kit-cta" disabled={busy || !preview.markdown.trim()} onClick={onSave}>
+            {busy ? 'Saving…' : 'Save zip'}
+          </button>
+          <button
+            type="button"
+            className="brand-kit-ghost"
+            disabled={busy}
+            onClick={() => {
+              setPreview(null)
+              setStatus(file ? 'ready' : 'idle')
+              setMessage(null)
+              setSavedPath(null)
+            }}
+          >
+            Back
+          </button>
+          {savedPath ? (
+            <button
+              type="button"
+              className="brand-kit-ghost"
+              onClick={() => {
+                const desktop = desktopApi()
+                if (desktop) void desktop.showInFolder(savedPath)
+              }}
+            >
+              Show in Finder
+            </button>
+          ) : null}
+        </div>
+        {message ? (
+          <p className={`brand-kit-status ${status === 'error' ? 'is-error' : 'is-ok'}`} role="status">
+            {message}
+          </p>
+        ) : (
+          <p className="brand-kit-status muted">
+            {preview.pageCount ? `${preview.pageCount} pages in the PDF.` : 'Review the kit, then save it.'}
+          </p>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="brand-kit-panel">
@@ -157,7 +286,7 @@ export function BrandKitForm({
 
       <div className="brand-kit-actions">
         <button type="button" className="brand-kit-cta" disabled={!file || busy} onClick={onGenerate}>
-          {busy ? 'Building kit…' : 'Generate brand kit'}
+          {busy ? 'Reading the PDF…' : 'Build brand kit'}
         </button>
         {file ? (
           <button
@@ -195,8 +324,8 @@ export function BrandKitForm({
       ) : (
         <p className="brand-kit-status muted">
           {hasKey
-            ? 'You will choose where the zip is saved. It opens in Downloads unless you pick another folder.'
-            : 'Add your AI key first. Then drop a PDF and save the zip wherever you like.'}
+            ? 'You will review the kit before it is saved. The save window starts in Downloads.'
+            : 'Add your AI key first. Then drop a PDF and review the kit before you save it.'}
         </p>
       )}
     </div>
