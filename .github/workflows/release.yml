@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish unsigned Mac download
+    # Same runner as CI. It builds one download for Apple silicon and one for Intel.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Set the app version from the tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must look like v0.1.0"
+            exit 1
+          fi
+          npm pkg set "version=$VERSION"
+      - name: Build Mac downloads
+        run: npm run desktop:dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check the app is self-contained and can read a PDF
+        run: node desktop/scripts/verify-packaged-app.cjs
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" desktop-dist/*.dmg \
+            --title "Brand Kit ${GITHUB_REF_NAME#v}" \
+            --notes "$(cat <<'EOF'
+          Two downloads: Brand-Kit-apple-silicon if About This Mac says M1, M2, M3, or M4. Brand-Kit-intel if it says Intel.
+
+          The app is not signed with Apple. The first time you open it, right-click Brand Kit, choose Open, then Open. Or go to System Settings → Privacy & Security → Open Anyway.
+
+          Paste your own OpenAI or Anthropic key when the app asks. It stays in the Keychain on your Mac.
+          EOF
+          )"
