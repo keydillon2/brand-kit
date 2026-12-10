@@ -7,10 +7,11 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { embedTracedPackages } = require('./bundle-links.cjs')
 
 function ensureDirCopy(src, dest) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
-  fs.cpSync(src, dest, { recursive: true })
+  fs.cpSync(src, dest, { recursive: true, dereference: true })
 }
 
 exports.default = async function afterPack(context) {
@@ -94,4 +95,9 @@ exports.default = async function afterPack(context) {
     throw new Error(`[after-pack] Still missing pdf-parse CJS at ${pdfParseCjs}`)
   }
   console.log('[after-pack] pdf-parse CJS OK:', pdfParseCjs)
+
+  // Next standalone links pdf-parse and pdfjs with paths from the build machine.
+  // Copy those targets into the app so a user's Mac does not need the runner.
+  embedTracedPackages(resourcesNext)
+  console.log('[after-pack] Embedded PDF libraries inside', resourcesNext)
 }

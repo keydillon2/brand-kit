@@ -24,6 +24,8 @@ That page is empty until the first release is published. There are two files. Op
    - Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 4. Open Brand Kit and paste your own AI key when it asks.
 
+If Brand Kit does not open, quit any copy you started from the source code first. The installed app and a copy started with `npm run desktop` will not run at the same time.
+
 ## Your AI key
 
 Brand Kit does not include an AI key. You bring one from OpenAI or Anthropic.

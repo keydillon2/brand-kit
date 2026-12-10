@@ -10,6 +10,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { embedTracedPackages } = require('./bundle-links.cjs')
 
 const root = path.join(__dirname, '..', '..')
 const standalone = path.join(root, '.next', 'standalone')
@@ -19,6 +20,8 @@ const packDir = path.join(root, 'desktop-pack', 'next')
 
 function copyDir(src, dest) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
+  // Keep links for now. They are turned into real copies after pdf-parse and
+  // pdfjs-dist have been replaced with complete packages.
   fs.cpSync(src, dest, { recursive: true })
 }
 
@@ -43,22 +46,16 @@ if (fs.existsSync(publicSrc)) {
   copyDir(publicSrc, path.join(packDir, 'public'))
 }
 
-// pdfjs-dist worker is loaded dynamically; NFT may only ship pdf.mjs.
-// Always mirror the full legacy/build tree (and package.json) into the pack.
+// pdfjs-dist worker is loaded dynamically; the traced copy must be the real package.
 const pdfjsRoot = path.join(root, 'node_modules', 'pdfjs-dist')
-const pdfjsLegacyBuild = path.join(pdfjsRoot, 'legacy', 'build')
-const packPdfjsBuild = path.join(packDir, 'node_modules', 'pdfjs-dist', 'legacy', 'build')
-if (!fs.existsSync(path.join(pdfjsLegacyBuild, 'pdf.worker.mjs'))) {
-  console.error('Missing pdfjs-dist legacy worker at', pdfjsLegacyBuild)
+const packPdfjs = path.join(packDir, 'node_modules', 'pdfjs-dist')
+const packPdfjsBuild = path.join(packPdfjs, 'legacy', 'build')
+if (!fs.existsSync(path.join(pdfjsRoot, 'legacy', 'build', 'pdf.worker.mjs'))) {
+  console.error('Missing pdfjs-dist legacy worker at', pdfjsRoot)
   process.exit(1)
 }
-fs.mkdirSync(packPdfjsBuild, { recursive: true })
-fs.cpSync(pdfjsLegacyBuild, packPdfjsBuild, { recursive: true })
-fs.mkdirSync(path.join(packDir, 'node_modules', 'pdfjs-dist'), { recursive: true })
-fs.copyFileSync(
-  path.join(pdfjsRoot, 'package.json'),
-  path.join(packDir, 'node_modules', 'pdfjs-dist', 'package.json'),
-)
+fs.rmSync(packPdfjs, { recursive: true, force: true })
+fs.cpSync(pdfjsRoot, packPdfjs, { recursive: true, dereference: true })
 
 // pdf-parse ships dual ESM/CJS; standalone NFT often keeps only `esm/`.
 // Mirror the full package so Node resolution (and pdfjs worker wiring) works.
@@ -86,6 +83,8 @@ if (!fs.existsSync(packedPdfParseCjs)) {
   console.error('desktop-pack/next is missing pdf-parse CJS entry after copy.')
   process.exit(1)
 }
+
+embedTracedPackages(packDir)
 
 console.log('Prepared packable Next server at', packDir)
 console.log('pdfjs worker present:', packedWorker)

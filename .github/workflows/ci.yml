@@ -40,6 +40,8 @@ jobs:
         run: npm run desktop:dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check the app is self-contained and can read a PDF
+        run: node desktop/scripts/verify-packaged-app.cjs
       - name: List download
         run: ls -lh desktop-dist
       - uses: actions/upload-artifact@v4
