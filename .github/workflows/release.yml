@@ -11,7 +11,8 @@ permissions:
 jobs:
   release:
     name: Publish unsigned Mac download
-    runs-on: macos-latest
+    # Same runner as CI: Intel Macs are available, and the download is universal.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
